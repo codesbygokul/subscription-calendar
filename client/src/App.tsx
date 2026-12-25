@@ -1,4 +1,14 @@
-import { useMemo, useRef, useState, type FormEvent, type TouchEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
@@ -52,18 +62,105 @@ function dateKey(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
+/* --- Page curl tuning ---
+   The turning sheet is split into strips that bend as it travels over the
+   spiral binding. Progress runs from 0 (flat on the old month) to 1 (flat
+   behind the binding on the new month). */
+const FLIP_STRIPS = 12;
+const FLIP_MS = 980;
+const DRAG_DISTANCE = 230;
+const BEND_DEGREES = 44;
+
+interface FlipState {
+  under: MonthRef;
+  over: MonthRef;
+  dir: 1 | -1;
+  origin: MonthRef;
+  target: MonthRef;
+}
+
+interface DragState {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastTime: number;
+  velocity: number;
+  active: boolean;
+  dir: 1 | -1;
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
+  const sample = (a: number, b: number, u: number) =>
+    3 * (1 - u) * (1 - u) * u * a + 3 * (1 - u) * u * u * b + u * u * u;
+  const slope = (a: number, b: number, u: number) =>
+    3 * (1 - u) * (1 - u) * a + 6 * (1 - u) * u * (b - a) + 3 * u * u * (1 - b);
+  return (t: number): number => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    let u = t;
+    for (let i = 0; i < 5; i++) {
+      const err = sample(x1, x2, u) - t;
+      const d = slope(x1, x2, u);
+      if (d === 0) break;
+      u = clamp01(u - err / d);
+    }
+    return sample(y1, y2, u);
+  };
+}
+
+/* Slow lift, smooth travel over the binding and a soft landing. */
+const flipEase = cubicBezier(0.42, 0.02, 0.16, 1);
+/* Used when a drag is released so the sheet keeps its momentum. */
+const releaseEase = cubicBezier(0.22, 0.61, 0.21, 1);
+
+/* Adds a tiny overshoot near the end so the sheet settles like paper. */
+function withSettle(ease: (t: number) => number, amount: number) {
+  return (t: number): number =>
+    ease(t) + (t > 0.8 ? amount * Math.sin(((t - 0.8) / 0.2) * Math.PI) : 0);
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function App() {
   const queryClient = useQueryClient();
   const today = useMemo(() => stripTime(new Date()), []);
   const [view, setView] = useState<MonthRef>({ year: today.getFullYear(), month: today.getMonth() });
-  const [flip, setFlip] = useState<{ under: MonthRef; over: MonthRef; dir: 1 | -1 } | null>(null);
+  const [flip, setFlip] = useState<FlipState | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [editor, setEditor] = useState<{ sub: Subscription | null } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [notice, setNotice] = useState("");
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
-  const flipTimer = useRef<number | undefined>(undefined);
-  const touchStartX = useRef<number | null>(null);
+  const viewRef = useRef(view);
+  const flipInfoRef = useRef<FlipState | null>(null);
+  const progressRef = useRef(0);
+  const crossedRef = useRef(false);
+  const rafRef = useRef(0);
+  const flipTimerRef = useRef<number | undefined>(undefined);
+  const animTokenRef = useRef(0);
+  const animatingRef = useRef(false);
+  const flipGoalRef = useRef<0 | 1>(1);
+  const pendingAnimRef = useRef<{
+    from: number;
+    to: number;
+    duration: number;
+    ease: (t: number) => number;
+    onDone: () => void;
+  } | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const suppressClickRef = useRef(false);
+  const flipLayerRef = useRef<HTMLDivElement | null>(null);
+  const shadowRef = useRef<HTMLDivElement | null>(null);
+  const stripRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const frontShadeRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const backShadeRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const subsQuery = useQuery({
     queryKey: ["subscriptions"],
@@ -90,39 +187,271 @@ export function App() {
     onSettled: invalidate,
   });
 
-  const goToMonth = (dir: 1 | -1) => {
-    if (flip) return;
-    const next = addMonths(view, dir);
+  /* --- Page curl engine ---
+     Strip positions are worked out as a chain. Each strip starts where the
+     one above it ends and turns a little further, which is what bends the
+     sheet. Shading deepens as a strip turns away from the light and a soft
+     shadow moves across the page underneath. */
+  const applyProgress = (p: number) => {
+    progressRef.current = p;
+    const info = flipInfoRef.current;
+    if (!info) return;
+    const thetaDeg = info.dir === 1 ? p * 180 : (1 - p) * 180;
+    const theta = (thetaDeg * Math.PI) / 180;
+    const height = flipLayerRef.current?.clientHeight ?? 0;
+    const segment = height / FLIP_STRIPS;
+    const sway = Math.sin(Math.PI * clamp01(p)) * 0.6 * info.dir;
+    let y = 0;
+    let z = 0;
+    for (let i = 0; i < FLIP_STRIPS; i++) {
+      const fraction = (i + 0.5) / FLIP_STRIPS;
+      const bend = BEND_DEGREES * Math.sin(theta) * (2 * fraction - 1) * info.dir;
+      const phiDeg = thetaDeg + bend;
+      const phi = (phiDeg * Math.PI) / 180;
+      const strip = stripRefs.current[i];
+      if (strip && height > 0) {
+        strip.style.transform =
+          `translate3d(0px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) ` +
+          `rotateZ(${sway.toFixed(3)}deg) rotateX(${phiDeg.toFixed(3)}deg)`;
+      }
+      const shade = (0.3 * Math.pow(Math.max(0, Math.sin(phi)), 1.35)).toFixed(3);
+      const frontShade = frontShadeRefs.current[i];
+      if (frontShade) frontShade.style.opacity = shade;
+      const backShade = backShadeRefs.current[i];
+      if (backShade) backShade.style.opacity = shade;
+      y += segment * Math.cos(phi);
+      z += segment * Math.sin(phi);
+    }
+    const shadow = shadowRef.current;
+    if (shadow) {
+      shadow.style.opacity = (0.9 * Math.sin(Math.PI * clamp01(p))).toFixed(3);
+    }
+    /* The headline month follows once the sheet is mostly over. */
+    if (p >= 0.5 && !crossedRef.current) {
+      crossedRef.current = true;
+      viewRef.current = info.target;
+      setView(info.target);
+    } else if (p < 0.5 && crossedRef.current) {
+      crossedRef.current = false;
+      viewRef.current = info.origin;
+      setView(info.origin);
+    }
+  };
+
+  const animateFlip = (
+    from: number,
+    to: number,
+    duration: number,
+    ease: (t: number) => number,
+    onDone: () => void,
+  ) => {
+    cancelAnimationFrame(rafRef.current);
+    window.clearTimeout(flipTimerRef.current);
+    animatingRef.current = true;
+    flipGoalRef.current = to === 1 ? 1 : 0;
+    const token = ++animTokenRef.current;
+    const finish = () => {
+      if (animTokenRef.current !== token || !animatingRef.current) return;
+      cancelAnimationFrame(rafRef.current);
+      window.clearTimeout(flipTimerRef.current);
+      applyProgress(to);
+      animatingRef.current = false;
+      onDone();
+    };
+    /* Safety net for browsers that pause animation frames. */
+    flipTimerRef.current = window.setTimeout(finish, duration + 500);
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = clamp01((now - start) / duration);
+      applyProgress(from + (to - from) * ease(t));
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(step);
+      } else {
+        finish();
+      }
+    };
+    rafRef.current = requestAnimationFrame(step);
+  };
+
+  const endFlip = (info: FlipState, commit: boolean) => {
+    cancelAnimationFrame(rafRef.current);
+    window.clearTimeout(flipTimerRef.current);
+    animTokenRef.current++;
+    animatingRef.current = false;
+    pendingAnimRef.current = null;
+    flipInfoRef.current = null;
+    progressRef.current = 0;
+    crossedRef.current = false;
+    const month = commit ? info.target : info.origin;
+    viewRef.current = month;
+    setView(month);
+    setFlip(null);
+  };
+
+  const startFlip = (dir: 1 | -1, mode: "animate" | "drag"): FlipState => {
+    const current = flipInfoRef.current;
+    if (current) endFlip(current, flipGoalRef.current === 1);
+    const origin = viewRef.current;
+    const target = addMonths(origin, dir);
+    const info: FlipState = {
+      origin,
+      target,
+      dir,
+      under: dir === 1 ? target : origin,
+      over: dir === 1 ? origin : target,
+    };
+    flipInfoRef.current = info;
+    flipGoalRef.current = 1;
+    crossedRef.current = false;
+    progressRef.current = 0;
     setSelectedKey(null);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
+    setFlip(info);
+    if (mode === "animate") {
+      pendingAnimRef.current = {
+        from: 0,
+        to: 1,
+        duration: FLIP_MS,
+        ease: withSettle(flipEase, 0.02),
+        onDone: () => endFlip(info, true),
+      };
+    }
+    return info;
+  };
+
+  /* Once the strips are on screen, place them and run any queued turn. */
+  useEffect(() => {
+    if (!flip) return;
+    applyProgress(progressRef.current);
+    const pending = pendingAnimRef.current;
+    if (pending) {
+      pendingAnimRef.current = null;
+      animateFlip(pending.from, pending.to, pending.duration, pending.ease, pending.onDone);
+    }
+    // applyProgress and animateFlip only touch refs and setView.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flip]);
+
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+
+  const goToMonth = (dir: 1 | -1) => {
+    if (dragRef.current?.active) return;
+    setSelectedKey(null);
+    if (prefersReducedMotion()) {
+      const current = flipInfoRef.current;
+      if (current) endFlip(current, true);
+      const next = addMonths(viewRef.current, dir);
+      viewRef.current = next;
       setView(next);
       return;
     }
-    setFlip(dir === 1 ? { under: next, over: view, dir } : { under: view, over: next, dir });
-    setView(next);
-    window.clearTimeout(flipTimer.current);
-    flipTimer.current = window.setTimeout(() => setFlip(null), 740);
+    startFlip(dir, "animate");
   };
 
   const goToday = () => {
+    cancelAnimationFrame(rafRef.current);
+    window.clearTimeout(flipTimerRef.current);
+    animTokenRef.current++;
+    animatingRef.current = false;
+    pendingAnimRef.current = null;
+    flipInfoRef.current = null;
+    progressRef.current = 0;
+    crossedRef.current = false;
     setFlip(null);
     setSelectedKey(null);
-    setView({ year: today.getFullYear(), month: today.getMonth() });
+    const month = { year: today.getFullYear(), month: today.getMonth() };
+    viewRef.current = month;
+    setView(month);
   };
 
-  const onTouchStart = (e: TouchEvent) => {
-    touchStartX.current = e.touches[0]?.clientX ?? null;
+  /* Dragging sideways pulls the sheet with your finger. Letting go either
+     completes the turn with its momentum or lets it settle back. */
+  const onPointerDown = (e: ReactPointerEvent) => {
+    if (dragRef.current || animatingRef.current) return;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      velocity: 0,
+      active: false,
+      dir: 1,
+    };
   };
-  const onTouchEnd = (e: TouchEvent) => {
-    const start = touchStartX.current;
-    touchStartX.current = null;
-    const end = e.changedTouches[0]?.clientX;
-    if (start === null || end === undefined) return;
-    const dx = end - start;
-    if (dx <= -56) goToMonth(1);
-    else if (dx >= 56) goToMonth(-1);
+
+  const onPointerMove = (e: ReactPointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.active) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if (prefersReducedMotion()) return;
+      drag.active = true;
+      drag.dir = dx < 0 ? 1 : -1;
+      suppressClickRef.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      startFlip(drag.dir, "drag");
+    }
+    const now = performance.now();
+    const dt = now - drag.lastTime;
+    if (dt > 0) {
+      drag.velocity = drag.velocity * 0.7 + ((e.clientX - drag.lastX) / dt) * 0.3;
+    }
+    drag.lastX = e.clientX;
+    drag.lastTime = now;
+    const pulledDir: 1 | -1 = dx < 0 ? 1 : -1;
+    if (pulledDir !== drag.dir && Math.abs(dx) > 26) {
+      const current = flipInfoRef.current;
+      if (current) endFlip(current, false);
+      drag.dir = pulledDir;
+      startFlip(pulledDir, "drag");
+    }
+    const pulled = drag.dir === 1 ? -dx : dx;
+    applyProgress(clamp01(pulled / DRAG_DISTANCE));
   };
+
+  const finishDrag = (e: ReactPointerEvent, cancelled: boolean) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    const dx = e.clientX - drag.startX;
+    if (!drag.active) {
+      if (prefersReducedMotion() && Math.abs(dx) >= 56) {
+        goToMonth(dx < 0 ? 1 : -1);
+      }
+      return;
+    }
+    const info = flipInfoRef.current;
+    if (!info) return;
+    const progress = clamp01(progressRef.current);
+    const speed = cancelled ? 0 : drag.dir === 1 ? -drag.velocity : drag.velocity;
+    if (progress > 0.34 || speed > 0.45) {
+      const duration = Math.min(
+        640,
+        Math.max(240, ((1 - progress) * 780) / (1 + Math.max(0, speed))),
+      );
+      animateFlip(progress, 1, duration, withSettle(releaseEase, 0.025), () =>
+        endFlip(info, true),
+      );
+    } else {
+      const duration = Math.min(460, Math.max(200, progress * 620));
+      animateFlip(progress, 0, duration, withSettle(releaseEase, 0.03), () =>
+        endFlip(info, false),
+      );
+    }
+  };
+
+  const onClickCapture = (e: ReactMouseEvent) => {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleSelectDay = useCallback((key: string) => {
+    setSelectedKey((prev) => (prev === key ? null : key));
+  }, []);
 
   // Occurrences in the displayed month and in the real current month.
   const viewOccurrences = useMemo(
@@ -189,12 +518,12 @@ export function App() {
     : formatTotals(totalsByCurrency(viewOccurrences.map((o) => o.sub)), fallbackCurrency);
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--text)]">
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
       <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-12 sm:px-6">
         {/* Headline total */}
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div key={`${view.year}-${view.month}`} className="headline-in">
             <p className="text-sm font-medium text-[var(--dim)]">{headlineLabel}</p>
             <p className="font-display text-5xl leading-tight font-semibold tracking-tight">
               {subsQuery.isPending ? "…" : headlineAmount}
@@ -243,9 +572,12 @@ export function App() {
           {/* Calendar */}
           <section aria-label="Renewal calendar">
             <div
-              className="calendar-stage relative mx-auto max-w-[560px]"
-              onTouchStart={onTouchStart}
-              onTouchEnd={onTouchEnd}
+              className="relative mx-auto max-w-[560px] touch-pan-y select-none"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={(e) => finishDrag(e, false)}
+              onPointerCancel={(e) => finishDrag(e, true)}
+              onClickCapture={onClickCapture}
             >
               {/* Pages stacked behind */}
               <div
@@ -262,19 +594,106 @@ export function App() {
                   subs={subs}
                   today={today}
                   selectedKey={selectedKey}
-                  onSelectDay={flip ? undefined : (key) => setSelectedKey(key === selectedKey ? null : key)}
+                  onSelectDay={flip ? undefined : handleSelectDay}
                 />
                 {flip && (
                   <div
+                    ref={shadowRef}
                     aria-hidden
-                    className={`pointer-events-none absolute inset-0 z-20 bg-[var(--paper)] shadow-[0_24px_36px_rgba(25,25,36,0.3)] ${
-                      flip.dir === 1 ? "page-flipping-up" : "page-flipping-down"
-                    }`}
-                  >
-                    <CalendarPage monthRef={flip.over} subs={subs} today={today} selectedKey={null} />
-                  </div>
+                    className="pointer-events-none absolute inset-0 z-10 opacity-0"
+                    style={{
+                      background:
+                        "linear-gradient(to bottom, rgba(24,20,36,0.36), rgba(24,20,36,0.12) 45%, rgba(24,20,36,0) 78%)",
+                    }}
+                  />
                 )}
               </div>
+
+              {/* Turning sheet. It is clipped at the binding line so it
+                  slips behind the rings while its sides can breathe. */}
+              {flip && (
+                <div
+                  key={`${flip.origin.year}-${flip.origin.month}-${flip.target.year}-${flip.target.month}-${flip.dir}`}
+                  aria-hidden
+                  className="pointer-events-none absolute -right-12 -bottom-12 -left-12 top-0 z-20 overflow-hidden"
+                >
+                  <div ref={flipLayerRef} className="page-flip-layer absolute top-0 right-12 bottom-12 left-12">
+                    {Array.from({ length: FLIP_STRIPS }, (_, i) => {
+                      const first = i === 0;
+                      const last = i === FLIP_STRIPS - 1;
+                      return (
+                        <div
+                          key={i}
+                          ref={(el) => {
+                            stripRefs.current[i] = el;
+                          }}
+                          className="flip-strip absolute top-0 right-0 left-0"
+                          style={{
+                            height: `calc(${100 / FLIP_STRIPS}% + 1.5px)`,
+                          }}
+                        >
+                          <div
+                            className="flip-face absolute inset-0 overflow-hidden bg-[var(--paper)]"
+                            style={{
+                              borderTopLeftRadius: first ? 28 : 0,
+                              borderTopRightRadius: first ? 28 : 0,
+                              borderBottomLeftRadius: last ? 28 : 0,
+                              borderBottomRightRadius: last ? 28 : 0,
+                            }}
+                          >
+                            <div
+                              className="relative"
+                              style={{
+                                height: `${FLIP_STRIPS * 100}%`,
+                                transform: `translateY(${(-i * 100) / FLIP_STRIPS}%)`,
+                              }}
+                            >
+                              <CalendarPage
+                                monthRef={flip.over}
+                                subs={subs}
+                                today={today}
+                                selectedKey={null}
+                              />
+                            </div>
+                            <div
+                              ref={(el) => {
+                                frontShadeRefs.current[i] = el;
+                              }}
+                              className="pointer-events-none absolute inset-0 bg-black opacity-0"
+                            />
+                          </div>
+                          <div
+                            className="flip-face flip-back absolute inset-0 overflow-hidden bg-[var(--paper)]"
+                            style={{
+                              borderBottomLeftRadius: first ? 28 : 0,
+                              borderBottomRightRadius: first ? 28 : 0,
+                              borderTopLeftRadius: last ? 28 : 0,
+                              borderTopRightRadius: last ? 28 : 0,
+                            }}
+                          >
+                            {first && (
+                              <div className="absolute right-5 bottom-1 left-5 flex justify-between opacity-20">
+                                {Array.from({ length: 13 }, (_, hole) => (
+                                  <span
+                                    key={hole}
+                                    className="block h-[7px] w-[7px] rounded-full bg-[var(--paper-ink)]"
+                                  />
+                                ))}
+                              </div>
+                            )}
+                            <div
+                              ref={(el) => {
+                                backShadeRefs.current[i] = el;
+                              }}
+                              className="pointer-events-none absolute inset-0 bg-black opacity-0"
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Spiral binding */}
               <div
@@ -495,7 +914,7 @@ export function App() {
   );
 }
 
-function Mark({ sub, size }: { sub: Subscription; size: "sm" | "md" | "lg" }) {
+const Mark = memo(function Mark({ sub, size }: { sub: Subscription; size: "sm" | "md" | "lg" }) {
   const dims =
     size === "lg"
       ? "h-11 w-11 rounded-[13px] text-lg"
@@ -519,9 +938,10 @@ function Mark({ sub, size }: { sub: Subscription; size: "sm" | "md" | "lg" }) {
       {sub.mark}
     </span>
   );
-}
+});
 
-function CalendarPage({
+/* Memoised so the twelve strip copies stay cheap while a turn runs. */
+const CalendarPage = memo(function CalendarPage({
   monthRef,
   subs,
   today,
@@ -623,7 +1043,7 @@ function CalendarPage({
       </div>
     </div>
   );
-}
+});
 
 function EditorSheet({
   sub,

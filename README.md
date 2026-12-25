@@ -14,9 +14,12 @@ home-screen widget keeps the next renewals one glance away.
 
 ## Features
 
-- **Paper calendar, page-flip months**: a spiral-bound sheet you flip
-  through month by month (buttons or swipe), with renewals pinned to their
-  dates. The paper stays paper in dark mode, sitting on a dark desk.
+- **Paper calendar, page-curl months**: a spiral-bound sheet that curls
+  over the binding as you move month by month. Tap the arrows or drag the
+  page sideways and it follows your finger, bends like real paper with a
+  soft shadow underneath and settles gently on the new month. Renewals sit
+  pinned to their dates. The paper stays paper in dark mode, sitting on a
+  dark desk.
 - **Brand logos, detected from the name**: type a name like "Spotify",
   "Netflix", "YouTube", "Jio", "Swiggy", "LIC", "ICICI" or "Policybazaar"
   and the entry automatically carries that brand's mark in the calendar, the

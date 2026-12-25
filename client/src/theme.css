@@ -73,53 +73,44 @@
   font-family: Georgia, "Times New Roman", serif;
 }
 
-/* --- Paper page flip over the spiral binding --- */
-.calendar-stage {
-  perspective: 1500px;
+/* --- Paper page curl over the spiral binding ---
+   The turning page is built from horizontal strips. Each strip is angled
+   a little more than the one above it so the sheet bends like real paper
+   instead of rotating as one rigid board. Strip transforms and shading
+   are driven frame by frame from App.tsx. */
+.page-flip-layer {
+  perspective: 2400px;
+  transform-style: preserve-3d;
 }
 
-@keyframes page-flip-up {
-  0% {
-    transform: rotateX(0deg);
-    filter: brightness(1);
-  }
-  45% {
-    filter: brightness(0.9);
-  }
-  100% {
-    transform: rotateX(178deg);
-    filter: brightness(0.96);
-  }
-}
-
-@keyframes page-flip-down {
-  0% {
-    transform: rotateX(178deg);
-    filter: brightness(0.96);
-  }
-  55% {
-    filter: brightness(0.9);
-  }
-  100% {
-    transform: rotateX(0deg);
-    filter: brightness(1);
-  }
-}
-
-.page-flipping-up,
-.page-flipping-down {
-  transform-origin: 50% 14px;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+.flip-strip {
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
   will-change: transform;
 }
 
-.page-flipping-up {
-  animation: page-flip-up 0.72s cubic-bezier(0.32, 0.72, 0.28, 1) forwards;
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
-.page-flipping-down {
-  animation: page-flip-down 0.72s cubic-bezier(0.32, 0.72, 0.28, 1) forwards;
+.flip-back {
+  transform: rotateX(180deg);
+}
+
+@keyframes headline-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.headline-in {
+  animation: headline-in 0.45s cubic-bezier(0.22, 0.61, 0.21, 1);
 }
 
 /* --- Editor sheet --- */
@@ -152,8 +143,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-flipping-up,
-  .page-flipping-down,
+  .headline-in,
   .sheet-in,
   .fade-in {
     animation: none;
