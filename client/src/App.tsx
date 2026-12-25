@@ -4,6 +4,7 @@ import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
 import { api } from "./api";
+import { BRAND_LABELS, BrandIcon, detectBrand } from "./BrandMark";
 import {
   MONTH_NAMES,
   cycleLabel,
@@ -502,6 +503,14 @@ function Mark({ sub, size }: { sub: Subscription; size: "sm" | "md" | "lg" }) {
       : size === "md"
         ? "h-9 w-9 rounded-[10px] text-sm"
         : "h-6 w-6 rounded-[7px] text-[11px] sm:h-8 sm:w-8 sm:rounded-[9px] sm:text-sm";
+  const brand = detectBrand(sub.name);
+  if (brand) {
+    return (
+      <span aria-hidden className={`block shrink-0 overflow-hidden shadow-sm ${dims}`}>
+        <BrandIcon brand={brand} className="block h-full w-full" />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden
@@ -668,6 +677,7 @@ function EditorSheet({
   });
 
   const previewMark = (mark.trim() || name.trim().charAt(0) || "?").slice(0, 3);
+  const brand = detectBrand(name);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -730,13 +740,22 @@ function EditorSheet({
       <div className="sheet-in pb-safe relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-[var(--surface)] shadow-2xl sm:rounded-[28px]">
         <form onSubmit={onSubmit} className="p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <span
-              aria-hidden
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] text-xl font-bold text-white shadow-sm"
-              style={{ backgroundColor: color }}
-            >
-              {previewMark}
-            </span>
+            {brand ? (
+              <span
+                aria-hidden
+                className="block h-12 w-12 shrink-0 overflow-hidden rounded-[14px] shadow-sm"
+              >
+                <BrandIcon brand={brand} className="block h-full w-full" />
+              </span>
+            ) : (
+              <span
+                aria-hidden
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] text-xl font-bold text-white shadow-sm"
+                style={{ backgroundColor: color }}
+              >
+                {previewMark}
+              </span>
+            )}
             <h2 className="font-display flex-1 text-2xl font-semibold">
               {sub ? "Edit subscription" : "Add subscription"}
             </h2>
@@ -917,6 +936,12 @@ function EditorSheet({
                     }. It shows only in its renewal months.`}
             </p>
 
+            {brand ? (
+              <p className="rounded-2xl bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--dim)]">
+                {BRAND_LABELS[brand]} logo detected from the name — it shows on the calendar
+                automatically.
+              </p>
+            ) : (
             <div className="grid grid-cols-[96px_1fr] items-start gap-3">
               <div>
                 <label htmlFor="sub-mark" className={labelClass}>
@@ -953,6 +978,7 @@ function EditorSheet({
                 </div>
               </div>
             </div>
+            )}
           </div>
 
           {error && (
