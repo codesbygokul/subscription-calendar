@@ -1,0 +1,13 @@
+{
+  "description": "A subscription calendar that shows recurring subscription renewals by date, monthly totals, and upcoming payments.",
+  "entry": "client/dist/index.html",
+  "name": "Subscription Calendar",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "subscription-calendar",
+  "targets": [
+    "mobile",
+    "desktop",
+    "widget"
+  ]
+}

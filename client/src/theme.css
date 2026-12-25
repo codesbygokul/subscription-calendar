@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #e9e4d8;
+  --surface: #fffefb;
+  --text: #191924;
+  --dim: #6f6a5e;
+  --border: #d8d0bf;
+  --accent: #191924;
+  --on-accent: #fffefb;
+  --radius: 16px;
+  --paper: #fffefb;
+  --paper-ink: #191924;
+  --paper-dim: #b3aa99;
+  --ring: #a9a9b4;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16151d;
+    --surface: #201f2a;
+    --text: #f2efe6;
+    --dim: #a49e8f;
+    --border: #373544;
+    --accent: #f2efe6;
+    --on-accent: #191924;
+    /* The calendar stays a sheet of paper on a dark desk. */
+    --paper: #f7f3e9;
+    --paper-ink: #191924;
+    --paper-dim: #a89f8c;
+    --ring: #8b8b98;
+  }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+}
+
+.font-display {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* --- Paper page flip over the spiral binding --- */
+.calendar-stage {
+  perspective: 1500px;
+}
+
+@keyframes page-flip-up {
+  0% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+  45% {
+    filter: brightness(0.9);
+  }
+  100% {
+    transform: rotateX(178deg);
+    filter: brightness(0.96);
+  }
+}
+
+@keyframes page-flip-down {
+  0% {
+    transform: rotateX(178deg);
+    filter: brightness(0.96);
+  }
+  55% {
+    filter: brightness(0.9);
+  }
+  100% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+.page-flipping-up,
+.page-flipping-down {
+  transform-origin: 50% 14px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
+}
+
+.page-flipping-up {
+  animation: page-flip-up 0.72s cubic-bezier(0.32, 0.72, 0.28, 1) forwards;
+}
+
+.page-flipping-down {
+  animation: page-flip-down 0.72s cubic-bezier(0.32, 0.72, 0.28, 1) forwards;
+}
+
+/* --- Editor sheet --- */
+@keyframes sheet-in {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.sheet-in {
+  animation: sheet-in 0.28s cubic-bezier(0.32, 0.72, 0.28, 1);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fade-in {
+  animation: fade-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-flipping-up,
+  .page-flipping-down,
+  .sheet-in,
+  .fade-in {
+    animation: none;
+  }
+}
