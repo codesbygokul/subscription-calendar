@@ -12,6 +12,53 @@ home-screen widget keeps the next renewals one glance away.
   ![Home-screen widget](docs/screenshots/widget.png)
 -->
 
+## Recreate it with Muse
+
+This code runs inside Muse. Muse supplies the Space SDK and the database
+and the widget host so a plain clone outside Muse will not run on its own.
+If you use Muse you can still build your own version in minutes. Paste the
+prompt below into Muse and it will recreate the whole app as your own
+Space and then fill it with your own subscriptions.
+
+```text
+Build me a subscription calendar that looks like a spiral-bound paper
+calendar.
+
+Show one month at a time on a sheet of paper with spiral rings along the
+top. Put each renewal on its date with the real brand logo for that service.
+Detect the brand from the name I type so entries like Spotify and Netflix
+and YouTube and Jio get their own marks automatically. Give unknown names a
+coloured letter mark I can change.
+
+At the top show how much is still to pay this month along with what has
+already renewed and the full month total. Below the calendar show an
+upcoming renewals list sorted by next renewal date with labels like Tomorrow
+and in 12 days.
+
+Let me add and edit and delete entries with a name and an amount and a
+currency and a billing cycle. Support monthly and yearly and every N days
+cycles. Anchor every N days cycles to a known renewal date so prepaid
+recharges work properly. Handle short months and leap years correctly. Group
+totals by currency instead of adding different currencies together.
+
+Make moving between months feel like turning real paper. The sheet should
+curl smoothly over the spiral binding with a soft shadow and a gentle
+settle. Let me drag the page sideways to pull the turn with my finger and
+tap arrows to move one month at a time. Respect reduced motion settings.
+
+Add a home-screen widget that shows the current month and the amount
+remaining and the next renewals with their logos. Tapping the widget should
+open the full calendar.
+
+Start with a few clearly labelled starter examples that I can edit or clear
+in one tap. Then ask me for my own subscriptions and fill the calendar with
+those instead. Ask for the name and the amount and the cycle and the renewal
+date for each one. Do not invent any of my subscriptions.
+```
+
+After Muse builds it you can keep asking for changes in plain language.
+New logos and new cycles and new layouts can all be added the same way.
+
 ## Features
 
 - **Paper calendar, page-curl months**: a spiral-bound sheet that curls
