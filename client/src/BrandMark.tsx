@@ -12,6 +12,8 @@ export type BrandId =
   | "act"
   | "icici"
   | "policybazaar"
+  | "swiggy"
+  | "lic"
   | "google-one"
   | "notion"
   | "figma"
@@ -33,6 +35,8 @@ export const BRAND_LABELS: Record<BrandId, string> = {
   act: "ACT Fibernet",
   icici: "ICICI Bank",
   policybazaar: "Policybazaar",
+  swiggy: "Swiggy",
+  lic: "LIC",
   "google-one": "Google",
   notion: "Notion",
   figma: "Figma",
@@ -55,6 +59,8 @@ export function detectBrand(name: string): BrandId | null {
   // The user's term insurance is through Policybazaar, so that entry carries
   // its logo even though the name doesn't say so.
   if (n.replace(/\s+/g, " ").trim() === "term insurance") return "policybazaar";
+  if (n.includes("swiggy")) return "swiggy";
+  if (/\blic\b/.test(n)) return "lic";
   if (n.includes("spotify")) return "spotify";
   if (/you\s*tube/.test(n)) return "youtube";
   if (n.includes("netflix")) return "netflix";
@@ -206,6 +212,60 @@ const ICONS: Record<BrandId, () => ReactNode> = {
         fill="#0065ff"
       >
         pb
+      </text>
+    </>
+  ),
+  swiggy: () => (
+    <>
+      {/* Swiggy app mark: white location pin with an orange "S" cut through
+          it, on Swiggy orange. */}
+      <Tile fill="#fc8019" />
+      <path
+        d="M24 42.5C24 42.5 11.5 30.6 11.5 19.8a12.5 12.5 0 1 1 25 0C36.5 30.6 24 42.5 24 42.5Z"
+        fill="#ffffff"
+      />
+      <path
+        d="M29.2 15.8c-1.3-1.7-3.1-2.5-5.2-2.5-3.1 0-5.3 1.7-5.3 4.1 0 5.1 10.6 3.1 10.6 8.1 0 2.8-2.3 4.5-5.3 4.5-2.2 0-4.1-1-5.4-2.7"
+        fill="none"
+        stroke="#fc8019"
+        strokeWidth="3.7"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  lic: () => (
+    <>
+      {/* LIC mark: white hands cradling a lit lamp on LIC blue, over the
+          yellow band with blue "LIC" lettering. */}
+      <Tile fill="#004b8d" />
+      <rect y="31" width="48" height="17" fill="#ffcf00" />
+      <path
+        d="M24 4.8c2.3 2.8 2.7 5.3 0 7.7-2.7-2.4-2.3-4.9 0-7.7Z"
+        fill="#ffffff"
+      />
+      <path
+        d="M15.2 15.2h17.6c-.7 3.7-4.1 5.9-8.8 5.9s-8.1-2.2-8.8-5.9Z"
+        fill="#ffffff"
+      />
+      <path
+        d="M8.8 20.2c2 5.2 6.2 8.3 10.9 9.1l-.5-3.6c-3.3-.8-6-2.9-7.7-6.2Z"
+        fill="#ffffff"
+      />
+      <path
+        d="M39.2 20.2c-2 5.2-6.2 8.3-10.9 9.1l.5-3.6c3.3-.8 6-2.9 7.7-6.2Z"
+        fill="#ffffff"
+      />
+      <text
+        x="24"
+        y="44.6"
+        textAnchor="middle"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontSize="15.5"
+        fontWeight="900"
+        letterSpacing="1"
+        fill="#004b8d"
+      >
+        LIC
       </text>
     </>
   ),

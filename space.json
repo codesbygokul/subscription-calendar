@@ -9,5 +9,12 @@
     "mobile",
     "desktop",
     "widget"
+  ],
+  "widgets": [
+    {
+      "id": "default",
+      "name": "Upcoming renewals",
+      "refreshMinutes": 60
+    }
   ]
 }
