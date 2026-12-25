@@ -9,7 +9,8 @@ export const subscriptions = sqliteTable("subscriptions", {
   renewalDay: integer("renewal_day").notNull(),
   renewalMonth: integer("renewal_month"),
   // For "custom" cycles: renews every cycleDays days, anchored to anchorDate
-  // (YYYY-MM-DD, a known renewal date; occurrences step ±cycleDays from it).
+  // (YYYY-MM-DD, a known renewal date, with occurrences stepping ±cycleDays
+  // from it).
   cycleDays: integer("cycle_days"),
   anchorDate: text("anchor_date"),
   color: text("color").notNull(),

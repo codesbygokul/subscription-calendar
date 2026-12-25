@@ -14,14 +14,14 @@ if (!rootEl) {
 }
 
 // If you edit this file: keep `<QueryClientProvider client={spaceQueryClient}>`
-// wrapping the app (every space shares the SDK's QueryClient), and keep
+// wrapping the app (every space shares the SDK's QueryClient) and keep
 // BOTH the `hatch-space-root` class AND the `data-hatch-space-root`
 // attribute on the outer div. The SDK styles select on
 // `.hatch-space-root[data-hatch-space-root]` to apply mobile safe-area
-// insets (notches, gesture bars, etc.), correct viewport sizing, and the
-// hosting header/chrome offsets — dropping either breaks layout silently.
+// insets (notches, gesture bars, etc.), correct viewport sizing and the
+// hosting header/chrome offsets. Dropping either breaks layout silently.
 //
-// The host opens the widget with `#hatch_view=widget`; it renders in the same
+// The host opens the widget with `#hatch_view=widget`. It renders in the same
 // frame as the app, in place of it.
 createRoot(rootEl).render(
   <StrictMode>

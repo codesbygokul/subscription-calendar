@@ -1,5 +1,5 @@
 // What the host's URL fragment tells a widget, read once on load: the size
-// class to lay out for, and the light or dark the host picked. Imported by
+// class to lay out for and the light or dark the host picked. Imported by
 // ./index.ts, so any widget built from the kit gets it.
 
 export type WidgetSize = "small" | "medium" | "large" | "watch" | "watch_round";

@@ -1,6 +1,6 @@
 /* Widget kit styles: the shape, type and colors every kit widget shares.
    Imported by ./index.ts, so it loads with the kit and needs no line in
-   theme.css. Everything is scoped to the widget view; the app is untouched.
+   theme.css. Everything is scoped to the widget view. The app is untouched.
 
    The page is transparent and the host paints the widget's standard surface,
    light or dark. The widget draws in its Space's own colors: text, secondary
@@ -54,12 +54,12 @@ html[data-hatch-view="widget"] {
   --text-5xl--line-height: 52px;
 
   /* Hosts round the widget's corners at rounded-3xl (32px) and keep a
-     spacing-3 (12px) margin; the top margin is spacing-4 (16px), because the
+     spacing-3 (12px) margin. The top margin is spacing-4 (16px), because the
      iOS widget draws its menu button across the top 16pt. Containers (a photo, a panel, a button) and
      charts sit at the margin, rounded at rounded-xl (20px) so their corners
      stay concentric. Content always sits further in than its container:
      text sits spacing-6 (24px) from the widget's edge, spacing-3 inside a
-     container at the margin, and spacing-6 inside a photo that runs off the
+     container at the margin and spacing-6 inside a photo that runs off the
      edges, whose edges are the widget's. */
   --widget-space: var(--spacing, 4px);
   --widget-radius: var(--radius-3xl);
@@ -127,8 +127,8 @@ html[data-hatch-view="widget"][data-hatch-size="watch_round"] {
 /* Type roles on the scale above, by Tailwind's name where it has one:
    value-large text-5xl, value text-3xl, stat title-2-medium, prompt text-lg,
    title and lead text-base, message subheadline-large, body and subtitle
-   text-sm, note, name and tag footnote, caption text-xs, eyebrow caption-2;
-   nothing is under 11px. Values use weight 500 and tabular figures so a
+   text-sm, note, name and tag footnote, caption text-xs, eyebrow caption-2.
+   Nothing is under 11px. Values use weight 500 and tabular figures so a
    changing number does not shift. */
 .widget-value-large {
   font-size: var(--text-5xl);
@@ -274,7 +274,7 @@ html[data-hatch-view="widget"][data-hatch-size="watch_round"] {
   -webkit-user-select: none;
   user-select: none;
   -webkit-font-smoothing: antialiased;
-  /* Which sides of the content touch the widget's rounded edge; a region
+  /* Which sides of the content touch the widget's rounded edge. A region
      beside a picture clears the side that faces it. */
   --widget-inset-start: var(--widget-text-inset);
   --widget-inset-end: var(--widget-text-inset);
@@ -344,7 +344,7 @@ html[data-hatch-view="widget"][data-hatch-size="watch_round"] {
   background: var(--widget-line);
 }
 
-/* An icon's box (20px, or 24px in a round button), with the glyph painted at
+/* An icon's box (20px or 24px in a round button), with the glyph painted at
    three quarters of it, as the Muse web app and @hatch/muse-ui draw icons:
    XMDS glyphs fill their viewBox edge to edge. */
 .widget-glyph {
@@ -466,9 +466,9 @@ html[data-hatch-view="widget"][data-hatch-size="watch_round"] {
 }
 
 /* Bars: one column per period, the current one strongest. There is no track
-   behind a bar, so an empty period reads as empty, not as a full grey bar; a
+   behind a bar, so an empty period reads as empty, not as a full grey bar. A
    zero shows as a short stub on the baseline. Columns keep a bar's width, so a
-   few periods sit at the start instead of spreading across the widget; many
+   few periods sit at the start instead of spreading across the widget. Many
    (dense) narrow to fit. */
 .widget-bars {
   display: flex;
@@ -564,7 +564,7 @@ html[data-hatch-view="widget"][data-hatch-size="watch_round"] {
 
 /* Action: a widget's control, a real button 40px tall and fully rounded. It
    takes a role, not a color: the primary is the action, in the Space's
-   accent; the secondary is the way to pass. */
+   accent. The secondary is the way to pass. */
 .widget-actions {
   display: flex;
   flex: none;
@@ -575,7 +575,7 @@ html[data-hatch-view="widget"][data-hatch-size="watch_round"] {
   flex: 1 1 auto;
   min-width: 0;
 }
-/* A round icon button keeps its 40px circle; a row of only those sits at
+/* A round icon button keeps its 40px circle. A row of only those sits at
    the end, where a thumb finds it. */
 .widget-actions > .widget-action[data-shape="circle"] {
   flex: none;

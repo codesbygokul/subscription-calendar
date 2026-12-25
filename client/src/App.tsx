@@ -124,7 +124,7 @@ export function App() {
     else if (dx >= 56) goToMonth(-1);
   };
 
-  // Occurrences in the displayed month, and in the real current month.
+  // Occurrences in the displayed month and in the real current month.
   const viewOccurrences = useMemo(
     () =>
       subs
@@ -370,7 +370,7 @@ export function App() {
                 <h2 className="font-display text-lg font-semibold">Starter examples</h2>
                 <p className="mt-1 text-sm text-[var(--dim)]">
                   These are starter examples, not your real subscriptions. Edit any of them to
-                  make it yours, or clear them all and start fresh.
+                  make it yours or clear them all and start fresh.
                 </p>
                 {confirmClear ? (
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -692,7 +692,7 @@ function EditorSheet({
     }
     const amountCents = Math.round(parsed * 100);
     if (amountCents > 100_000_000) {
-      setError("That amount looks too large — check it and try again.");
+      setError("That amount looks too large. Check it and try again.");
       return;
     }
     let parsedCycleDays: number | null = null;
@@ -937,8 +937,8 @@ function EditorSheet({
 
             {brand ? (
               <p className="rounded-2xl bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--dim)]">
-                {BRAND_LABELS[brand]} logo detected from the name — it shows on the calendar
-                automatically.
+                {BRAND_LABELS[brand]} logo detected from the name. It shows on the
+                calendar automatically.
               </p>
             ) : (
             <div className="grid grid-cols-[96px_1fr] items-start gap-3">

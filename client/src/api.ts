@@ -1,5 +1,5 @@
-// Typed RPC client. Types come straight from `server/src/actions.ts` — no
-// codegen. `createActionClient` returns a proxy that POSTs `{action, args}`
+// Typed RPC client. Types come straight from `server/src/actions.ts`, so
+// no codegen is needed. `createActionClient` returns a proxy that POSTs `{action, args}`
 // to `./actions` and returns the typed response.
 //
 // `import type { Actions }` is type-only by design: the client bundle never

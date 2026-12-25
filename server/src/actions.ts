@@ -54,7 +54,7 @@ function toOut(row: SubRow): z.infer<typeof subscriptionOut> {
 
 type SubscriptionFields = z.infer<z.ZodObject<typeof subscriptionFields>>;
 
-/** Keeps only the fields the chosen cycle uses, and checks the rest are present. */
+/** Keeps only the fields the chosen cycle uses and checks the rest are present. */
 function normalize(args: SubscriptionFields): SubscriptionFields {
   if (args.cycle === "yearly") {
     if (args.renewalMonth === null) {
@@ -76,7 +76,7 @@ function normalize(args: SubscriptionFields): SubscriptionFields {
       parsed.getUTCMonth() !== m - 1 ||
       parsed.getUTCDate() !== d
     ) {
-      throw new Error("That renewal date isn't a real date — check it and try again.");
+      throw new Error("That renewal date isn't a real date. Check it and try again.");
     }
     return { ...args, renewalDay: d, renewalMonth: null };
   }
@@ -84,7 +84,8 @@ function normalize(args: SubscriptionFields): SubscriptionFields {
 }
 
 // Generic starter examples so a fresh calendar isn't empty. They are seeded
-// once, flagged is_starter, and meant to be edited or cleared — never re-seeded.
+// once, flagged is_starter and meant to be edited or cleared. They are
+// never re-seeded.
 const STARTERS = [
   { name: "Notion", amountCents: 1200, renewalDay: 2, color: "#191924", mark: "N" },
   { name: "Google One", amountCents: 299, renewalDay: 6, color: "#2563eb", mark: "G" },
@@ -96,7 +97,7 @@ const STARTERS = [
 
 export const Actions = {
   listSubscriptions: defineAction({
-    description: "Lists all saved subscriptions with their amount, currency, cycle, and renewal day.",
+    description: "Lists all saved subscriptions with their amount, currency, cycle and renewal day.",
     request: z.object({}),
     response: z.object({ subscriptions: z.array(subscriptionOut) }),
     async handler(ctx) {
@@ -111,7 +112,7 @@ export const Actions = {
 
   addSubscription: defineAction({
     description:
-      "Adds a subscription with its amount, currency, and monthly, yearly, or every-N-days cycle anchored to a renewal date.",
+      "Adds a subscription with its amount and currency and a monthly, yearly or every-N-days cycle anchored to a renewal date.",
     request: z.object(subscriptionFields),
     response: z.object({ subscription: subscriptionOut }),
     async handler(ctx, args) {
@@ -127,7 +128,7 @@ export const Actions = {
   }),
 
   updateSubscription: defineAction({
-    description: "Updates a subscription's name, amount, currency, cycle, renewal day, colour, or mark.",
+    description: "Updates a subscription's name, amount, currency, cycle, renewal day, colour or mark.",
     request: z.object({ id: z.number().int().positive(), ...subscriptionFields }),
     response: z.object({ subscription: subscriptionOut }),
     async handler(ctx, args) {

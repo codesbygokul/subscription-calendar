@@ -1,8 +1,8 @@
 // The root of every kit widget. It fills the box the host gave the widget,
-// keeps the host's margin, clips, and never scrolls; on a round watch it keeps
+// keeps the host's margin, clips and never scrolls. On a round watch it keeps
 // content inside the circle. It stays transparent, so the host's standard
 // surface shows, unless `surface` asks for the Space's own. Layouts read the size of the box they are drawn
-// in from it: the whole widget here, or the detail beside a photo inside
+// in from it: the whole widget here or the detail beside a photo inside
 // PhotoWithDetail, which gives that region its own size.
 
 import { createContext, useContext, useEffect, useState } from "react";
@@ -19,14 +19,14 @@ const SizeContext = createContext<WidgetSize>("small");
 const BoxContext = createContext<WidgetBox>({ width: 168, height: 168 });
 
 /** The size class of the box a layout is drawn in: `small` (a square about
- *  168 wide), `medium` (wide and short), `large` (wide and tall), `watch`, or
+ *  168 wide), `medium` (wide and short), `large` (wide and tall), `watch` or
  *  `watch_round`. Lay out for the class and let CSS fill the real box. */
 export function useWidgetSize(): WidgetSize {
   return useContext(SizeContext);
 }
 
 /** The box a layout is drawn in, in CSS pixels, margins included: the whole
- *  widget, or a region of it such as the detail beside a photo. */
+ *  widget or a region of it such as the detail beside a photo. */
 export function useWidgetBox(): WidgetBox {
   return useContext(BoxContext);
 }

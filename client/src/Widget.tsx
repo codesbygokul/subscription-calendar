@@ -1,5 +1,5 @@
-// Home-screen widget: the calendar as a spiral-bound paper page — current
-// month, what's still to pay this month, and the next renewals with their
+// Home-screen widget: the calendar as a spiral-bound paper page with the
+// current month, what's still to pay this month and the next renewals with their
 // brand logos. Reads the same live subscription data as the app, so it stays
 // current as entries change. Tapping it opens the full calendar.
 
@@ -43,7 +43,7 @@ function widgetTotals(totals: Map<string, number>, fallbackCurrency: string): st
   return [...totals.entries()].map(([currency, cents]) => widgetMoney(cents, currency)).join(" + ");
 }
 
-/** "1 Jan" — the short date that fits beside a logo in a small widget. */
+/** "1 Jan": the short date that fits beside a logo in a small widget. */
 function compactDate(date: Date): string {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
@@ -110,9 +110,9 @@ function PaperWidget() {
         {subsQuery.isPending ? (
           <CenteredNote monthName={monthName} note="Loading renewals…" />
         ) : subsQuery.isError ? (
-          <CenteredNote monthName={monthName} note="Couldn't load renewals — tap to open" />
+          <CenteredNote monthName={monthName} note="Couldn't load renewals. Tap to open" />
         ) : subs.length === 0 ? (
-          <CenteredNote monthName={monthName} note="No subscriptions yet — tap to add one" />
+          <CenteredNote monthName={monthName} note="No subscriptions yet. Tap to add one" />
         ) : size === "medium" ? (
           <div className="flex min-h-0 flex-1 gap-2.5 px-3.5 pt-4 pb-2.5">
             <div className="flex w-[104px] shrink-0 flex-col justify-center">

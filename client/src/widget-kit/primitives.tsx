@@ -9,7 +9,7 @@ import type { IconGlyph } from "@hatch/space-sdk/icons";
 
 /** How a number reads: `Intl.NumberFormat` options. Money is
  *  `{ style: "currency", currency }` with the currency code the Space's own
- *  data or formatting uses (EUR, GBP, JPY); a percent of 0 to 1 is
+ *  data or formatting uses (EUR, GBP, JPY). A percent of 0 to 1 is
  *  `{ style: "percent" }`. Without one, numbers get digit grouping. */
 export type ValueFormat = Intl.NumberFormatOptions;
 
@@ -33,7 +33,7 @@ export function formatNumber(value: number, format?: ValueFormat): string {
 
 /** A level's color: `ok` (in range, done, a win), `warn` (elevated, due
  *  soon), `alert` (high, overdue, a conflict), `neutral` (ordinary readings in
- *  a chart), or `accent` (the Space's accent). Use one only when the data
+ *  a chart) or `accent` (the Space's accent). Use one only when the data
  *  has a level. */
 export type Tone = "accent" | "ok" | "warn" | "alert" | "neutral";
 
@@ -46,7 +46,7 @@ export function Value({
   large = false,
   compact = false,
 }: {
-  /** A number is formatted with `format`; a string shows as given. */
+  /** A number is formatted with `format`. A string shows as given. */
   children: string | number;
   unit?: string;
   format?: ValueFormat;
@@ -74,7 +74,7 @@ export function Value({
   );
 }
 
-/** A circular gauge. `value` runs 0 to 1; children sit in the middle. */
+/** A circular gauge. `value` runs 0 to 1. Children sit in the middle. */
 export function Ring({
   value,
   thickness = 10,
@@ -89,7 +89,7 @@ export function Ring({
   const circumference = 2 * Math.PI * radius;
   // Round ends reach half the thickness past each end of the dash, so the
   // dash is drawn that much shorter and starts that much later: the arc then
-  // covers exactly its fraction, and the gap before 100% stays visible.
+  // covers exactly its fraction and the gap before 100% stays visible.
   const dash = Math.max(0, circumference * fraction - thickness);
   return (
     <div className="widget-ring" role="img" aria-label={`${Math.round(fraction * 100)}%`}>
@@ -146,15 +146,15 @@ export interface BarPoint {
    *  for a dense run of readings. */
   label?: string;
   value: number;
-  /** Colors this bar by its level; untoned bars use the accent. */
+  /** Colors this bar by its level. Untoned bars use the accent. */
   tone?: Tone;
 }
 
-/** Labeled bars for recent periods, oldest first; the last, usually today, is
+/** Labeled bars for recent periods, oldest first. The last, usually today, is
  *  drawn strongest. Fills the space it is given. Pass every period, zeros
  *  included: an empty day shows as a stub, which is how a person sees that
  *  nothing happened. Many readings (more than 12) draw as a dense run of thin
- *  bars; give each a `tone` to show levels, and `threshold` to draw the line
+ *  bars. Give each a `tone` to show levels and `threshold` to draw the line
  *  they cross, in the same units as the values. */
 export function Bars({ points, threshold }: { points: readonly BarPoint[]; threshold?: number }) {
   if (points.length === 0) return null;
@@ -197,13 +197,13 @@ export function Bars({ points, threshold }: { points: readonly BarPoint[]; thres
 /** A photo of what the widget is about (the meal, the plant, the place),
  *  cropped to fill its box. With a `title` it carries the thing's name (and a
  *  line under it) on a dark scrim so they read on any photo. The photo comes
- *  from the Space's own data; it is never decoration. Without a photo, or when
+ *  from the Space's own data. It is never decoration. Without a photo or when
  *  it fails to load, the box shows the name on a panel. Size it from the
- *  parent: the layouts place it, or give it a width and height. Its corners
- *  are 20px, concentric with the widget's; `corner="small"` (12px) is for
+ *  parent: the layouts place it or give it a width and height. Its corners
+ *  are 20px, concentric with the widget's. `corner="small"` (12px) is for
  *  several pictures side by side. `bleed` runs it off the widget's edges
  *  instead, with no corners of its own: `start` (top, left and bottom),
- *  `top` (top, left and right), or `full` (behind everything); the layouts
+ *  `top` (top, left and right) or `full` (behind everything). The layouts
  *  set it from PhotoWithDetail's `bleed`. */
 export function Media({
   src,
@@ -260,7 +260,7 @@ export function Pill({ children, tone }: { children: ReactNode; tone?: Tone }) {
   );
 }
 
-/** A short label in a chip: an eyebrow over a title ("DAILY ESPRESSO"), or a
+/** A short label in a chip: an eyebrow over a title ("DAILY ESPRESSO") or a
  *  tag beside one ("FINAL", "LIVE", "boarding in 40 m"). Uppercase. */
 export function Tag({ children, tone }: { children: ReactNode; tone?: Tone }) {
   return (
@@ -272,7 +272,7 @@ export function Tag({ children, tone }: { children: ReactNode; tone?: Tone }) {
 
 /** What an icon slot takes: a glyph from `@space/icons` in a Space whose
  *  template has icons (the Muse template), such as `CheckGlyph` or
- *  `PlantWght600Glyph`, or any element, such as an inline <svg>. */
+ *  `PlantWght600Glyph` or any element, such as an inline <svg>. */
 export type WidgetIcon = IconGlyph | ReactNode;
 
 function isGlyph(icon: WidgetIcon): icon is IconGlyph {
@@ -281,7 +281,7 @@ function isGlyph(icon: WidgetIcon): icon is IconGlyph {
 
 /** An icon in its box, decorative. A glyph is painted at three quarters of
  *  the box (15px in 20, 18px in 24), as the Muse web app and @hatch/muse-ui
- *  draw them, in the current text color; an element is painted the same
+ *  draw them, in the current text color. An element is painted the same
  *  size. The layouts use 20px boxes beside text and 24px in a round button. */
 export function Glyph({ icon, box = 20 }: { icon: WidgetIcon; box?: 20 | 24 }) {
   return (
@@ -291,7 +291,7 @@ export function Glyph({ icon, box = 20 }: { icon: WidgetIcon; box?: 20 | 24 }) {
   );
 }
 
-/** One line of why, under a chart: an optional mark, a bold lead, and the
+/** One line of why, under a chart: an optional mark, a bold lead and the
  *  rest. Clamped to two lines. */
 export function Note({ icon, lead, children }: { icon?: WidgetIcon; lead?: ReactNode; children?: ReactNode }) {
   return (
@@ -299,7 +299,7 @@ export function Note({ icon, lead, children }: { icon?: WidgetIcon; lead?: React
       {icon ? <Glyph icon={icon} /> : null}
       <span className="widget-note widget-clamp-2">
         {lead ? <strong>{lead}</strong> : null}
-        {lead && children ? " — " : null}
+        {lead && children ? ": " : null}
         {children}
       </span>
     </div>
@@ -387,9 +387,9 @@ export function RelativeTime({ date }: { date: Date | number | string }) {
 /** A widget's control: a real button, 40px tall and fully rounded. Tapping
  *  the widget already opens the Space, so most widgets need none. It takes a
  *  role, not a color: `primary` is the action (the default), in the Space's
- *  accent; `secondary` the way to pass. Give `label` the words a person would
- *  use for it. `onPress` may return a promise; the button shows as busy until
- *  it settles. Put two in an <Actions>. An `icon` goes before the label; with
+ *  accent. `secondary` the way to pass. Give `label` the words a person would
+ *  use for it. `onPress` may return a promise. The button shows as busy until
+ *  it settles. Put two in an <Actions>. An `icon` goes before the label. With
  *  `iconOnly` the button is round and shows the icon alone, `label` naming
  *  it. */
 export function Action({

@@ -1,4 +1,4 @@
-# Personal data — never commit the app's database or stored files
+# Personal data: never commit the app's database or stored files
 app.db
 app.db-shm
 app.db-wal

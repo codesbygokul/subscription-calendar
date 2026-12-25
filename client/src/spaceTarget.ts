@@ -10,7 +10,7 @@
 // app's breakpoints already handle.
 //
 // `main.tsx` imports this module before rendering, so the values are also on
-// <html> as `data-hatch-target`, `data-hatch-view`, and `data-hatch-size` for
+// <html> as `data-hatch-target`, `data-hatch-view` and `data-hatch-size` for
 // CSS, e.g. a Tailwind variant in your stylesheet:
 //
 //   @custom-variant tv (&:where([data-hatch-target="tv"], [data-hatch-target="tv"] *));
@@ -18,8 +18,8 @@
 
 export type SpaceTarget = "tv" | "charm" | "display_glasses";
 export type SpaceView = "app" | "widget";
-// Approximate boxes: small ≈168×168, medium ≈360×168, large ≈360×360, and the
-// watch sizes ≈ small, fullscreen. Real hosts vary, and some never send
+// Approximate boxes: small ≈168×168, medium ≈360×168, large ≈360×360 and the
+// watch sizes ≈ small, fullscreen. Real hosts vary and some never send
 // `small`, so a kit widget takes its size from the box it is drawn in
 // (`useWidgetSize` in ./widget-kit), not from this value.
 export type WidgetSize = "small" | "medium" | "large" | "watch" | "watch_round";
@@ -35,8 +35,8 @@ export const spaceTarget: SpaceTarget | null = SPACE_TARGETS.find((target) => ta
 
 export const spaceView: SpaceView = params.get("hatch_view") === "widget" ? "widget" : "app";
 
-// Which of the widgets declared in space.json (`widgets[].id`) to draw;
-// "default" when the artifact declares none.
+// Which of the widgets declared in space.json (`widgets[].id`) to draw.
+// It is "default" when the artifact declares none.
 export const widgetId: string | null =
   spaceView === "widget" ? (params.get("hatch_widget") ?? "default") : null;
 

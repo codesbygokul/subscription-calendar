@@ -1,6 +1,6 @@
 // Recognisable app/brand marks, drawn as bundled inline SVG (no hotlinked
 // images, so nothing can expire or break). A subscription's logo is detected
-// from its name; unknown names fall back to the coloured letter mark.
+// from its name. Unknown names fall back to the coloured letter mark.
 
 import type { ReactNode } from "react";
 
@@ -51,7 +51,7 @@ export const BRAND_LABELS: Record<BrandId, string> = {
   wifi: "Wi-Fi",
 };
 
-/** The brand a subscription name refers to, or null for a custom entry. */
+/** The brand a subscription name refers to or null for a custom entry. */
 export function detectBrand(name: string): BrandId | null {
   const n = name.toLowerCase();
   if (/\bicici\b/.test(n)) return "icici";
@@ -443,7 +443,7 @@ const ICONS: Record<BrandId, () => ReactNode> = {
   ),
 };
 
-/** A brand's logo tile. Fills its container; the container clips the corners. */
+/** A brand's logo tile. Fills its container. The container clips the corners. */
 export function BrandIcon({ brand, className }: { brand: BrandId; className?: string }) {
   const draw = ICONS[brand];
   return (

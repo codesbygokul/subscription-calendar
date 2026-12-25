@@ -16,10 +16,10 @@
 //
 //   PhotoWithDetail  a photo of what the widget is about, beside (medium, wide
 //                    extra-large) or above (large) a detail, which is any of
-//                    the layouts above, a paragraph, or anything else
+//                    the layouts above, a paragraph or anything else
 //
 // Render one inside <WidgetFrame>. They never scroll. One size down keeps what
-// the widget is for and drops the rest; one size up adds a second thing, never
+// the widget is for and drops the rest. One size up adds a second thing, never
 // the first one drawn bigger. Nothing is cut mid-line: what does not fit is
 // left out, so say the most important thing first.
 //
@@ -28,11 +28,11 @@
 //
 //   children  anything, drawn in the space
 //   rows      ListItem[]: the next few items, as many as fit
-//   bars      BarPoint[]: labeled bars, such as each day of this week, or a
+//   bars      BarPoint[]: labeled bars, such as each day of this week or a
 //             dense run of readings with a tone each and a `threshold` line
 //   trend     number[]: recent values as a line
 //
-// Fill one whenever the data has it, or the large size has nothing to add.
+// Fill one whenever the data has it or the large size has nothing to add.
 
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -46,7 +46,7 @@ function isCompact(size: WidgetSize): boolean {
   return size === "small" || size === "watch" || size === "watch_round";
 }
 
-/** A title row: an optional glyph, the title, and an optional tag at the end. */
+/** A title row: an optional glyph, the title and an optional tag at the end. */
 /** The title a PhotoWithDetail shows on its photo, for the detail under it:
  *  a layout's title that says the same leaves it to the photo. */
 const PhotoTitleContext = createContext<string | null>(null);
@@ -78,7 +78,7 @@ function Heading({ icon, label, tag }: { icon?: WidgetIcon; label?: string; tag?
 
 /** The slots that give a medium or large widget its second thing. */
 interface SecondThing {
-  /** The next few items, most important first; as many as fit are shown. */
+  /** The next few items, most important first. As many as fit are shown. */
   rows?: readonly ListItem[];
   /** Labeled bars for recent periods, oldest first: a week of daily totals. */
   bars?: readonly BarPoint[];
@@ -86,7 +86,7 @@ interface SecondThing {
   threshold?: number;
   /** Recent values, oldest first, drawn as a line. */
   trend?: readonly number[];
-  /** Anything else, drawn in the same space; wins over the others. */
+  /** Anything else, drawn in the same space. Wins over the others. */
   children?: ReactNode;
 }
 
@@ -104,12 +104,12 @@ function summaryClass(size: WidgetSize, detail: ReactNode | null): string {
   return size === "large" && detail !== null ? "widget-column widget-text" : "widget-column widget-fill widget-text";
 }
 
-/** One value with its supporting lines, and its level when it has one.
+/** One value with its supporting lines and its level when it has one.
  *
  *  small   title, value, level, caption
- *  medium  the same on the left; the second thing on the right
- *  large   the same on top, the level beside the value; the second thing fills
- *          the rest; the note under it */
+ *  medium  the same on the left. The second thing on the right
+ *  large   the same on top, the level beside the value. The second thing fills
+ *          the rest. The note under it */
 export function Glance({
   label: given,
   value,
@@ -130,12 +130,12 @@ export function Glance({
    *  PhotoWithDetail, the same text as the photo's title shows only where
    *  the photo doesn't. */
   label?: string;
-  /** A number is formatted with `format`; a string shows as given. */
+  /** A number is formatted with `format`. A string shows as given. */
   value: string | number;
   unit?: string;
   /** How the number reads, such as `{ style: "currency", currency }` with the Space's currency code. */
   format?: ValueFormat;
-  /** Colors the value, and the level's pill, by its level. */
+  /** Colors the value and the level's pill, by its level. */
   tone?: Tone;
   /** The level in a word or two, as a pill: "High spike", "On track". */
   level?: string;
@@ -149,7 +149,7 @@ export function Glance({
   noteLead?: ReactNode;
   noteIcon?: WidgetIcon;
   icon?: WidgetIcon;
-  /** One <Action>, or an <Actions> of two, under the value. */
+  /** One <Action> or an <Actions> of two, under the value. */
   action?: ReactNode;
 }) {
   const label = useShownTitle(given);
@@ -197,7 +197,7 @@ export function Glance({
         {note}
       </Note>
     ) : null;
-  // A round watch has no room for a button; tapping it opens the Space.
+  // A round watch has no room for a button. Tapping it opens the Space.
   const buttons = action && size !== "watch_round" ? <div style={{ flex: "none" }}>{action}</div> : null;
   if (detail === null) {
     return (
@@ -244,8 +244,8 @@ function ringRole(text: string, compact: boolean): string {
 /** A number toward a goal.
  *
  *  small, watch  a ring with the number inside, the title under it
- *  medium        the ring on the left; title, caption, bar and action on the right
- *  large         the medium row on top; the second thing fills the rest */
+ *  medium        the ring on the left. Title, caption, bar and action on the right
+ *  large         the medium row on top. The second thing fills the rest */
 export function Progress({
   label: title,
   value,
@@ -411,7 +411,7 @@ export function List({
  *
  *  small   the title, the state in large type, since when
  *  medium  the same, with the second thing (or `detail`) on the right
- *  large   the same on top; the second thing (or `detail`) fills the rest */
+ *  large   the same on top. The second thing (or `detail`) fills the rest */
 export function Status({
   label: title,
   state,
@@ -427,7 +427,7 @@ export function Status({
   label: string;
   /** The state in a word or two: "Locked", "Passing". */
   state: string;
-  /** When it last changed; pass <RelativeTime> to keep it current. */
+  /** When it last changed. Pass <RelativeTime> to keep it current. */
   since?: ReactNode;
   icon?: WidgetIcon;
   /** A short tag beside the title: "LIVE". */
@@ -507,11 +507,11 @@ export interface WidgetPhoto {
 /** A question or an offer, with one or two buttons when the widget may have
  *  controls, under or beside a picture.
  *
- *  small   the tag, the message, the buttons; no picture
- *  medium  the picture on the left, as tall as the space above the buttons;
- *          the message beside it; the buttons across the bottom. A wide
+ *  small   the tag, the message, the buttons. No picture
+ *  medium  the picture on the left, as tall as the space above the buttons.
+ *          The message beside it. The buttons across the bottom. A wide
  *          extra-large widget gives the picture a full-height half.
- *  large   the picture across the top; the message, the note, the buttons
+ *  large   the picture across the top. The message, the note, the buttons
  *
  *  What gives way, in order: the note, then the tag, then the picture. */
 export function Prompt({
@@ -529,7 +529,7 @@ export function Prompt({
   message: ReactNode;
   /** A line under it: "Due Sat, Nov 21 · card ending 4821". */
   note?: ReactNode;
-  /** One <Action>, or an <Actions> of two, when the widget may have controls. */
+  /** One <Action> or an <Actions> of two, when the widget may have controls. */
   actions?: ReactNode;
 }) {
   const size = useWidgetSize();
@@ -602,9 +602,9 @@ export interface GalleryItem {
 
 /** A title and a few pictures to choose between or look at.
  *
- *  small   the title; the first two pictures under it
- *  medium  the title; up to four pictures in a row
- *  large   the title; up to four pictures in two rows */
+ *  small   the title. The first two pictures under it
+ *  medium  the title. Up to four pictures in a row
+ *  large   the title. Up to four pictures in two rows */
 export function Gallery({
   title: given,
   tag,
@@ -647,7 +647,7 @@ export function Gallery({
 }
 
 /** The size class a detail lays out for, from the room beside or under the
- *  photo: narrow (a standard medium widget) is small; short is medium; room
+ *  photo: narrow (a standard medium widget) is small. Short is medium. Room
  *  to stack is large. */
 /** How much of a full-bleed photo's height the detail takes, from the bottom:
  *  enough for a value and a line at medium and large, so the photo shows. */
@@ -665,31 +665,31 @@ function detailSize(box: WidgetBox): WidgetSize {
  *
  *  Inset (the default), the photo sits in the widget's margin with rounded
  *  corners:
- *  small, watch          the detail alone; a photo has no room
- *  medium, wide          the photo on the left, cropped tall; the detail
+ *  small, watch          the detail alone. A photo has no room
+ *  medium, wide          the photo on the left, cropped tall. The detail
  *                        beside it, 12px from it
- *  large                 the photo across the top; the detail under it
+ *  large                 the photo across the top. The detail under it
  *
  *  `bleed="side"` runs the photo off the widget's three edges on its side
- *  (left, top and bottom at medium; top, left and right at large), with the
- *  same placements. A photo off the edges is a container at the widget's
- *  edge, so what is on it sits 24px inside it, and the detail's text sits
+ *  (left, top and bottom at medium, with top, left and right at large),
+ *  with the same placements. A photo off the edges is a container at the widget's
+ *  edge, so what is on it sits 24px inside it and the detail's text sits
  *  24px from it. `bleed="full"` fills the whole widget with the photo,
  *  off all four edges, at small, medium and large: the photo's `title` (and
- *  `subtitle`, above small) at the top, and the detail at the bottom, kept
+ *  `subtitle`, above small) at the top and the detail at the bottom, kept
  *  to the room of a small or medium widget so the photo shows between them,
- *  all 24px inside the photo and in white on a scrim. For a place, a dish, a person, where the photo
- *  is the point. Numbers stay white there; a level shows in its pill and bars. Watch
+ *  all 24px inside the photo and in white on a scrim. For a place, a dish
+ *  or a person, where the photo is the point. Numbers stay white there. A level shows in its pill and bars. Watch
  *  sizes show the detail alone.
  *
  *  The detail is any other layout (a Glance with its chart and note, a List,
- *  a Status), a paragraph, or anything else, and lays out for the room it
+ *  a Status), a paragraph or anything else and lays out for the room it
  *  gets: beside the photo in a standard medium widget, that is the room of a
  *  small one. The photo comes from the Space's own data, never decoration.
  *
  *  Give a layout in the detail the thing's name as its title (the same text
  *  as the photo's `title`): where the photo shows the title, the layout
- *  leaves it to the photo, and where the photo drops (small), it shows. */
+ *  leaves it to the photo and where the photo drops (small), it shows. */
 export function PhotoWithDetail({
   photo,
   bleed,
@@ -736,7 +736,7 @@ export function PhotoWithDetail({
   // Layouts read their box with margins included, as for a whole widget.
   const box = { width: inner.width + margin * 2, height: inner.height + marginsY };
   // Where the photo shows its title, a layout in the detail titled the same
-  // leaves the name to the photo; where the photo drops, the title shows.
+  // leaves the name to the photo. Where the photo drops, the title shows.
   const shownTitle = photo.title && photo.src ? photo.title : null;
   const detail = (
     <div ref={region} className="widget-column widget-fill" style={{ gap: "var(--widget-gap)" }}>

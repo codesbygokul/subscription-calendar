@@ -13,7 +13,7 @@ export function lastDayOfMonth(year: number, month: number): number {
 
 const DAY_MS = 86_400_000;
 
-/** Anchor date (YYYY-MM-DD) as a UTC timestamp, or null if missing/invalid. */
+/** Anchor date (YYYY-MM-DD) as a UTC timestamp or null if missing/invalid. */
 function anchorUtc(sub: Subscription): number | null {
   if (!sub.anchorDate) return null;
   const [y = 0, m = 0, d = 0] = sub.anchorDate.split("-").map(Number);
@@ -30,8 +30,8 @@ function isCustom(sub: Subscription): boolean {
 }
 
 /**
- * Every date a subscription renews in a given month (usually zero or one;
- * a short custom cycle can land twice). Custom cycles step ±cycleDays from
+ * Every date a subscription renews in a given month (usually zero or one,
+ * though a short custom cycle can land twice). Custom cycles step ±cycleDays from
  * the anchor date, so they appear only in their renewal months.
  */
 export function occurrencesInMonth(sub: Subscription, year: number, month: number): Date[] {
@@ -56,7 +56,7 @@ export function occurrencesInMonth(sub: Subscription, year: number, month: numbe
   return [new Date(year, month, day)];
 }
 
-/** The first date a subscription renews in a given month, or null if it doesn't. */
+/** The first date a subscription renews in a given month or null if it doesn't. */
 export function occurrenceInMonth(sub: Subscription, year: number, month: number): Date | null {
   return occurrencesInMonth(sub, year, month)[0] ?? null;
 }
@@ -84,7 +84,7 @@ export function nextOccurrence(sub: Subscription, from: Date): Date {
   return new Date(start.getFullYear() + 1, start.getMonth(), Math.min(sub.renewalDay, 28));
 }
 
-/** "Monthly", "Yearly", or "Every 90 days". */
+/** "Monthly", "Yearly" or "Every 90 days". */
 export function cycleLabel(sub: Subscription): string {
   if (sub.cycle === "custom") {
     return sub.cycleDays ? `Every ${sub.cycleDays} days` : "Custom cycle";
@@ -104,7 +104,7 @@ export function formatMoney(cents: number, currency: string): string {
   }
 }
 
-/** Totals grouped by currency — amounts in different currencies are never summed. */
+/** Totals grouped by currency: amounts in different currencies are never summed. */
 export function totalsByCurrency(subs: readonly Subscription[]): Map<string, number> {
   const totals = new Map<string, number>();
   for (const sub of subs) {
