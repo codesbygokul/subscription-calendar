@@ -11,7 +11,7 @@ export type BrandId =
   | "jio"
   | "act"
   | "icici"
-  | "icici-card"
+  | "policybazaar"
   | "google-one"
   | "notion"
   | "figma"
@@ -31,8 +31,8 @@ export const BRAND_LABELS: Record<BrandId, string> = {
   netflix: "Netflix",
   jio: "Jio",
   act: "ACT Fibernet",
-  icici: "ICICI",
-  "icici-card": "ICICI card",
+  icici: "ICICI Bank",
+  policybazaar: "Policybazaar",
   "google-one": "Google",
   notion: "Notion",
   figma: "Figma",
@@ -50,7 +50,11 @@ export const BRAND_LABELS: Record<BrandId, string> = {
 /** The brand a subscription name refers to, or null for a custom entry. */
 export function detectBrand(name: string): BrandId | null {
   const n = name.toLowerCase();
-  if (/\bicici\b/.test(n)) return /card|credit/.test(n) ? "icici-card" : "icici";
+  if (/\bicici\b/.test(n)) return "icici";
+  if (/policy\s*bazaar/.test(n)) return "policybazaar";
+  // The user's term insurance is through Policybazaar, so that entry carries
+  // its logo even though the name doesn't say so.
+  if (n.replace(/\s+/g, " ").trim() === "term insurance") return "policybazaar";
   if (n.includes("spotify")) return "spotify";
   if (/you\s*tube/.test(n)) return "youtube";
   if (n.includes("netflix")) return "netflix";
@@ -158,33 +162,51 @@ const ICONS: Record<BrandId, () => ReactNode> = {
   ),
   icici: () => (
     <>
-      <Tile fill="#ffffff" />
-      <circle cx="24" cy="12.5" r="4" fill="#f58220" />
-      <text
-        x="24"
-        y="33"
-        textAnchor="middle"
-        fontFamily="Arial, Helvetica, sans-serif"
-        fontSize="13.5"
-        fontWeight="800"
-        letterSpacing="0.2"
+      {/* ICICI Bank symbol: white "i" in a tilted maroon oval with an orange
+          swoosh, on the bank's orange. */}
+      <Tile fill="#f58220" />
+      <ellipse
+        cx="22.5"
+        cy="26"
+        rx="15.5"
+        ry="10.5"
+        transform="rotate(-28 22.5 26)"
+        fill="#f9a11b"
+      />
+      <ellipse
+        cx="25"
+        cy="23"
+        rx="15.5"
+        ry="10.5"
+        transform="rotate(-28 25 23)"
         fill="#ae282e"
-      >
-        ICICI
-      </text>
+      />
+      <circle cx="25" cy="16.5" r="3.1" fill="#ffffff" />
       <path
-        d="M10 38.5c9 3.4 19 3.4 28 0"
+        d="M25 21.5v8.5"
         fill="none"
-        stroke="#f58220"
-        strokeWidth="2.6"
+        stroke="#ffffff"
+        strokeWidth="4.6"
         strokeLinecap="round"
       />
     </>
   ),
-  "icici-card": () => (
+  policybazaar: () => (
     <>
-      <Tile fill="#8a1f2d" />
-      <CardGlyph />
+      {/* Policybazaar app mark: lowercase blue serif "pb" on white. */}
+      <Tile fill="#ffffff" />
+      <text
+        x="24"
+        y="34"
+        textAnchor="middle"
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontSize="29"
+        fontWeight="700"
+        letterSpacing="-1.5"
+        fill="#0065ff"
+      >
+        pb
+      </text>
     </>
   ),
   "google-one": () => (
