@@ -369,9 +369,8 @@ export function App() {
               <div className="mb-5 rounded-3xl border border-dashed border-[var(--dim)] bg-[var(--surface)] p-4">
                 <h2 className="font-display text-lg font-semibold">Starter examples</h2>
                 <p className="mt-1 text-sm text-[var(--dim)]">
-                  These six came from the video you shared — they're examples, not your real
-                  subscriptions. Edit any of them to make it yours, or clear them all and start
-                  fresh.
+                  These are starter examples, not your real subscriptions. Edit any of them to
+                  make it yours, or clear them all and start fresh.
                 </p>
                 {confirmClear ? (
                   <div className="mt-3 flex flex-wrap gap-2">

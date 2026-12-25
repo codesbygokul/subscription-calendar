@@ -1,0 +1,23 @@
+# Personal data — never commit the app's database or stored files
+app.db
+app.db-shm
+app.db-wal
+blobs/
+
+# Dependencies and build output
+node_modules/
+.bun-cache/
+client/dist/
+server/dist/
+.space-build/
+.space-build-cloudflare/
+.space-build-cvm/
+*.tsbuildinfo
+
+# Runtime / audit artefacts
+.harness/
+audits/
+.xmds-icon
+
+# OS noise
+.DS_Store

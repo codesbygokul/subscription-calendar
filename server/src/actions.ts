@@ -83,8 +83,8 @@ function normalize(args: SubscriptionFields): SubscriptionFields {
   return { ...args, renewalMonth: null, cycleDays: null, anchorDate: null };
 }
 
-// Starter examples from the reference the user shared. They are seeded once,
-// flagged is_starter, and meant to be edited or cleared — never re-seeded.
+// Generic starter examples so a fresh calendar isn't empty. They are seeded
+// once, flagged is_starter, and meant to be edited or cleared — never re-seeded.
 const STARTERS = [
   { name: "Notion", amountCents: 1200, renewalDay: 2, color: "#191924", mark: "N" },
   { name: "Google One", amountCents: 299, renewalDay: 6, color: "#2563eb", mark: "G" },
@@ -197,45 +197,6 @@ export const Actions = {
       );
       ctx.invalidateQueries();
       return { seeded: STARTERS.length };
-    },
-  }),
-
-  // The user's Jio recharge: ₹899 every 90 days, current expiry 21 Jan 2027.
-  // Added once (meta flag), so deleting or editing it later is never undone.
-  ensureJioRecharge: defineAction({
-    description:
-      "Adds the Jio recharge subscription (₹899 every 90 days, renewing 21 January 2027) once, if it isn't already saved.",
-    request: z.object({}),
-    response: z.object({ added: z.number() }),
-    async handler(ctx) {
-      const db = ctx.db<typeof schema>();
-      const [flag] = await db
-        .select()
-        .from(schema.meta)
-        .where(eq(schema.meta.key, "jio_recharge_added"));
-      if (flag) return { added: 0 };
-      const existing = await db
-        .select({ name: schema.subscriptions.name })
-        .from(schema.subscriptions);
-      await db.insert(schema.meta).values({ key: "jio_recharge_added", value: "1" });
-      if (existing.some((row) => row.name.trim().toLowerCase() === "jio recharge")) {
-        return { added: 0 };
-      }
-      await db.insert(schema.subscriptions).values({
-        name: "Jio recharge",
-        amountCents: 89900,
-        currency: "INR",
-        cycle: "custom",
-        renewalDay: 21,
-        renewalMonth: null,
-        cycleDays: 90,
-        anchorDate: "2027-01-21",
-        color: "#2563eb",
-        mark: "J",
-        isStarter: false,
-      });
-      ctx.invalidateQueries();
-      return { added: 1 };
     },
   }),
 } satisfies ActionsModule;

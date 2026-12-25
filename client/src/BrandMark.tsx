@@ -56,8 +56,8 @@ export function detectBrand(name: string): BrandId | null {
   const n = name.toLowerCase();
   if (/\bicici\b/.test(n)) return "icici";
   if (/policy\s*bazaar/.test(n)) return "policybazaar";
-  // The user's term insurance is through Policybazaar, so that entry carries
-  // its logo even though the name doesn't say so.
+  // A plain "Term insurance" entry carries the Policybazaar mark even though
+  // the name doesn't say so.
   if (n.replace(/\s+/g, " ").trim() === "term insurance") return "policybazaar";
   if (n.includes("swiggy")) return "swiggy";
   if (/\blic\b/.test(n)) return "lic";

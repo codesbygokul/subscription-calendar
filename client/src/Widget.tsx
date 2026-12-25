@@ -23,7 +23,7 @@ import { WidgetFrame, useWidgetSize } from "./widget-kit";
 // fixed warm grey dark enough to read on it.
 const DIM = "text-[#6f6a5e]";
 
-/** Glanceable money: whole amounts drop the ".00" (₹1,000, not ₹1,000.00). */
+/** Glanceable money: whole amounts drop the ".00" (1,000, not 1,000.00). */
 function widgetMoney(cents: number, currency: string): string {
   const whole = cents % 100 === 0;
   try {
